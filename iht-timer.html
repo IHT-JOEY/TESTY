@@ -1,0 +1,1086 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IHT Factor Timer</title>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --surface: #111827;
+    --surface2: #1e2a3a;
+    --border: #2d3f55;
+    --text: #e2e8f0;
+    --text-muted: #64748b;
+    --work: #22c55e;
+    --rest: #3b82f6;
+    --move: #f59e0b;
+    --transition: #a855f7;
+    --idle: #475569;
+    --complete: #06b6d4;
+    --danger: #ef4444;
+    --accent: #f97316;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 2px solid var(--accent);
+  }
+  .brand { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.05em; color: var(--accent); }
+  .brand span { color: var(--text); }
+  .header-controls { display: flex; gap: 8px; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .tab {
+    padding: 10px 24px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    border-bottom: 3px solid transparent; color: var(--text-muted); transition: all 0.2s;
+  }
+  .tab.active { border-bottom-color: var(--accent); color: var(--accent); }
+  .tab:hover:not(.active) { color: var(--text); background: var(--surface2); }
+
+  /* ── Buttons ── */
+  button {
+    cursor: pointer; border: none; border-radius: 6px; font-weight: 600;
+    font-size: 0.85rem; transition: all 0.15s; padding: 8px 16px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #ea7e0f; }
+  .btn-success { background: var(--work); color: #fff; }
+  .btn-success:hover { filter: brightness(1.1); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-danger:hover { filter: brightness(1.1); }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-ghost:hover { background: var(--surface2); }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+  .btn-lg { padding: 12px 28px; font-size: 1rem; }
+  .btn-xl { padding: 16px 36px; font-size: 1.1rem; }
+
+  /* ── Setup View ── */
+  #setup-view { padding: 20px; max-width: 1400px; margin: 0 auto; }
+  .setup-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .setup-header h2 { font-size: 1.3rem; color: var(--text); }
+  .pod-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+
+  /* ── Pod Card ── */
+  .pod-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .pod-card:hover { border-color: var(--accent); }
+  .pod-card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .pod-name-input {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font-size: 1rem; font-weight: 700; padding: 6px 10px;
+    width: 160px;
+  }
+  .pod-name-input:focus { outline: none; border-color: var(--accent); }
+
+  .type-selector { display: flex; gap: 6px; margin-bottom: 14px; }
+  .type-btn {
+    flex: 1; padding: 8px; font-size: 0.78rem; font-weight: 700;
+    border-radius: 6px; border: 2px solid var(--border);
+    background: var(--surface2); color: var(--text-muted); cursor: pointer; transition: all 0.2s;
+  }
+  .type-btn.active.pod-open { border-color: var(--transition); color: var(--transition); background: rgba(168,85,247,0.1); }
+  .type-btn.active.station { border-color: var(--work); color: var(--work); background: rgba(34,197,94,0.1); }
+
+  /* ── Form Fields ── */
+  .field-group { margin-bottom: 12px; }
+  .field-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+  .field-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .field-row label { font-size: 0.78rem; color: var(--text-muted); }
+
+  .num-input {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 6px;
+    color: var(--text); font-size: 0.9rem; font-weight: 600; padding: 6px 8px;
+    width: 64px; text-align: center;
+  }
+  .num-input:focus { outline: none; border-color: var(--accent); }
+  .num-input.wide { width: 80px; }
+
+  .quick-add { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
+  .qa-btn {
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    border-radius: 4px; padding: 3px 8px; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .qa-btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+  .section-label {
+    font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;
+  }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  .toggle-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .toggle {
+    width: 36px; height: 20px; background: var(--border); border-radius: 10px;
+    cursor: pointer; position: relative; transition: background 0.2s; border: none; padding: 0;
+  }
+  .toggle::after {
+    content: ''; position: absolute; width: 14px; height: 14px;
+    background: #fff; border-radius: 50%; top: 3px; left: 3px; transition: left 0.2s;
+  }
+  .toggle.on { background: var(--work); }
+  .toggle.on::after { left: 19px; }
+  .toggle-label { font-size: 0.8rem; color: var(--text-muted); }
+
+  .sets-display {
+    background: var(--surface2); border-radius: 8px; padding: 10px 12px;
+    font-size: 0.8rem; color: var(--text-muted); margin-top: 8px; line-height: 1.8;
+  }
+  .sets-display .phase-tag {
+    display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 700; margin: 1px;
+  }
+  .phase-tag.work { background: rgba(34,197,94,0.2); color: var(--work); }
+  .phase-tag.rest { background: rgba(59,130,246,0.2); color: var(--rest); }
+  .phase-tag.move { background: rgba(245,158,11,0.2); color: var(--move); }
+  .phase-tag.transition { background: rgba(168,85,247,0.2); color: var(--transition); }
+
+  /* ── Timer Display View ── */
+  #display-view { padding: 16px; }
+  .display-grid { display: grid; gap: 12px; }
+  .display-grid.pods-1 { grid-template-columns: 1fr; }
+  .display-grid.pods-2 { grid-template-columns: repeat(2, 1fr); }
+  .display-grid.pods-3 { grid-template-columns: repeat(3, 1fr); }
+  .display-grid.pods-4 { grid-template-columns: repeat(2, 1fr); }
+  .display-grid.pods-5,
+  .display-grid.pods-6 { grid-template-columns: repeat(3, 1fr); }
+
+  .timer-card {
+    border-radius: 14px; padding: 20px;
+    border: 2px solid var(--border);
+    transition: border-color 0.3s;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 280px; position: relative; overflow: hidden;
+  }
+  .timer-card::before {
+    content: ''; position: absolute; inset: 0; opacity: 0.06;
+    background: currentColor;
+  }
+  .timer-card.phase-work { border-color: var(--work); color: var(--work); background: #0a1a0f; }
+  .timer-card.phase-rest { border-color: var(--rest); color: var(--rest); background: #0a101f; }
+  .timer-card.phase-move { border-color: var(--move); color: var(--move); background: #1a150a; }
+  .timer-card.phase-transition { border-color: var(--transition); color: var(--transition); background: #150a1a; }
+  .timer-card.phase-idle { border-color: var(--idle); color: var(--idle); background: var(--surface); }
+  .timer-card.phase-complete { border-color: var(--complete); color: var(--complete); background: #0a151a; }
+
+  .tc-pod-name {
+    font-size: 0.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em;
+    color: inherit; opacity: 0.7; margin-bottom: 4px;
+  }
+  .tc-type-badge {
+    font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em;
+    background: rgba(255,255,255,0.08); border-radius: 4px; padding: 2px 8px;
+    color: inherit; opacity: 0.6; margin-bottom: 12px;
+  }
+  .tc-phase-label {
+    font-size: 1.1rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em;
+    color: inherit; margin-bottom: 6px;
+  }
+  .tc-countdown {
+    font-size: clamp(4rem, 10vw, 7rem); font-weight: 900; letter-spacing: -0.02em;
+    color: inherit; font-variant-numeric: tabular-nums; line-height: 1;
+    text-shadow: 0 0 40px currentColor;
+  }
+  .tc-progress-bar {
+    width: 100%; height: 6px; background: rgba(255,255,255,0.1);
+    border-radius: 3px; margin: 14px 0 10px; overflow: hidden;
+  }
+  .tc-progress-fill {
+    height: 100%; background: currentColor; border-radius: 3px;
+    transition: width 0.9s linear;
+  }
+  .tc-info {
+    font-size: 0.8rem; color: inherit; opacity: 0.65; text-align: center; line-height: 1.6;
+  }
+  .tc-controls {
+    display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; justify-content: center;
+  }
+  .tc-controls button { font-size: 0.78rem; padding: 6px 14px; }
+
+  /* ── Global Controls ── */
+  .global-controls {
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    padding: 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  /* ── Variable Matrix ── */
+  #matrix-view { padding: 20px; max-width: 1200px; margin: 0 auto; }
+  .matrix-section { margin-bottom: 32px; }
+  .matrix-section h3 { font-size: 1rem; font-weight: 800; color: var(--accent); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.07em; }
+  .matrix-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  .matrix-table th {
+    background: var(--surface2); padding: 8px 12px; text-align: left;
+    border: 1px solid var(--border); color: var(--text-muted); font-weight: 700;
+    text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.07em;
+  }
+  .matrix-table td {
+    padding: 7px 12px; border: 1px solid var(--border); vertical-align: top;
+  }
+  .matrix-table tr:nth-child(even) td { background: var(--surface2); }
+  .val-chip {
+    display: inline-block; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 2px 7px; font-size: 0.72rem; font-weight: 600; margin: 2px;
+    color: var(--text);
+  }
+  .val-chip.highlight { border-color: var(--accent); color: var(--accent); }
+
+  /* ── Alerts / flashing ── */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  .pulsing .tc-countdown { animation: pulse 0.6s ease-in-out infinite; }
+
+  /* ── Responsive ── */
+  @media (max-width: 640px) {
+    .display-grid.pods-2,
+    .display-grid.pods-3,
+    .display-grid.pods-4,
+    .display-grid.pods-5,
+    .display-grid.pods-6 { grid-template-columns: 1fr; }
+    .tc-countdown { font-size: 5rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">IHT <span>Factor</span> Timer</div>
+  <div class="header-controls">
+    <button class="btn-ghost btn-sm" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('setup')">⚙ Setup</div>
+  <div class="tab" onclick="showTab('display')">▶ Timer Display</div>
+  <div class="tab" onclick="showTab('matrix')">☰ Variable Matrix</div>
+</div>
+
+<!-- ══════════════════════ SETUP VIEW ══════════════════════ -->
+<div id="setup-view">
+  <div class="setup-header">
+    <h2>Configure Pods</h2>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-ghost" onclick="addPod()">+ Add Pod</button>
+      <button class="btn-xl btn-success" onclick="startAll()">▶ Start All Timers</button>
+    </div>
+  </div>
+  <div class="pod-grid" id="pod-grid"></div>
+</div>
+
+<!-- ══════════════════════ DISPLAY VIEW ══════════════════════ -->
+<div id="display-view" style="display:none;">
+  <div class="global-controls">
+    <button class="btn-lg btn-success" onclick="startAllTimers()">▶ Start All</button>
+    <button class="btn-lg btn-ghost" onclick="pauseAllTimers()">⏸ Pause All</button>
+    <button class="btn-lg btn-danger" onclick="resetAllTimers()">↺ Reset All</button>
+    <button class="btn-ghost" onclick="showTab('setup')">← Back to Setup</button>
+  </div>
+  <div class="display-grid" id="display-grid"></div>
+</div>
+
+<!-- ══════════════════════ MATRIX VIEW ══════════════════════ -->
+<div id="matrix-view" style="display:none;">
+  <h2 style="margin-bottom:20px;font-size:1.2rem;color:var(--accent);">Variable Options Matrix</h2>
+
+  <div class="matrix-section">
+    <h3>Pod-Open Timer Variables</h3>
+    <table class="matrix-table">
+      <thead>
+        <tr><th>Field</th><th>Common Values</th><th>Min</th><th>Max</th><th>Increment</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Work Time</strong></td>
+          <td>
+            <span class="val-chip">1:00</span><span class="val-chip highlight">1:30</span>
+            <span class="val-chip highlight">2:00</span><span class="val-chip">2:30</span>
+            <span class="val-chip highlight">3:00</span><span class="val-chip">4:00</span>
+            <span class="val-chip">5:00</span><span class="val-chip">6:00</span>
+            <span class="val-chip">8:00</span><span class="val-chip">10:00</span>
+          </td>
+          <td>30 sec</td><td>20 min</td><td>+5s / +10s / +30s / +1min</td>
+          <td>Open work window; reps/cal target triggers move</td>
+        </tr>
+        <tr>
+          <td><strong>Transition (Pod) Time</strong></td>
+          <td>
+            <span class="val-chip">5s</span><span class="val-chip highlight">10s</span>
+            <span class="val-chip highlight">15s</span><span class="val-chip highlight">20s</span>
+            <span class="val-chip">30s</span><span class="val-chip">45s</span><span class="val-chip">1:00</span>
+          </td>
+          <td>5 sec</td><td>3 min</td><td>+1s / +5s / +10s</td>
+          <td>Time to move between stations within pod</td>
+        </tr>
+        <tr>
+          <td><strong>Repeated Cycles</strong></td>
+          <td>
+            <span class="val-chip">1</span><span class="val-chip highlight">2</span>
+            <span class="val-chip highlight">3</span><span class="val-chip">4</span><span class="val-chip">5</span>
+          </td>
+          <td>1</td><td>10</td><td>+1</td>
+          <td>How many full rotations through the pod</td>
+        </tr>
+        <tr>
+          <td><strong>Stations per Pod</strong></td>
+          <td>
+            <span class="val-chip">2</span><span class="val-chip highlight">3</span><span class="val-chip">4</span>
+          </td>
+          <td>2</td><td>4</td><td>+1</td>
+          <td>2 (sometimes), 3 (usual), 4 (rare max)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="matrix-section">
+    <h3>Station-Interval Timer Variables</h3>
+    <table class="matrix-table">
+      <thead>
+        <tr><th>Field</th><th>Common Values</th><th>Min</th><th>Max</th><th>Quick Add</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong># Work Sets</strong></td>
+          <td>
+            <span class="val-chip highlight">1</span><span class="val-chip highlight">2</span>
+            <span class="val-chip highlight">3</span><span class="val-chip">4</span><span class="val-chip">5</span>
+          </td>
+          <td>1</td><td>10</td><td>+1, +2, +3</td><td>Work intervals per station</td>
+        </tr>
+        <tr>
+          <td><strong># Rest Sets</strong></td>
+          <td>
+            <span class="val-chip">0</span><span class="val-chip highlight">1</span>
+            <span class="val-chip highlight">2</span><span class="val-chip">3</span>
+          </td>
+          <td>0</td><td>10</td><td>+1, +2, +3</td><td>Rest breaks between/after work sets</td>
+        </tr>
+        <tr>
+          <td><strong># Move Sets</strong></td>
+          <td>
+            <span class="val-chip highlight">1</span><span class="val-chip">2</span><span class="val-chip">3</span>
+          </td>
+          <td>0</td><td>5</td><td>+1, +2, +3</td><td>Station change signals per rotation</td>
+        </tr>
+        <tr>
+          <td><strong># Repeated Stations</strong></td>
+          <td>
+            <span class="val-chip">2</span><span class="val-chip highlight">3</span>
+            <span class="val-chip">4</span><span class="val-chip">5</span><span class="val-chip">6</span>
+          </td>
+          <td>1</td><td>12</td><td>+1, +2, +3</td><td>Total stations to rotate through</td>
+        </tr>
+        <tr>
+          <td><strong>Work Time</strong></td>
+          <td>
+            <span class="val-chip">10s</span><span class="val-chip">15s</span>
+            <span class="val-chip highlight">20s</span><span class="val-chip highlight">30s</span>
+            <span class="val-chip highlight">40s</span><span class="val-chip highlight">45s</span>
+            <span class="val-chip highlight">1:00</span><span class="val-chip">1:15</span>
+            <span class="val-chip">1:30</span><span class="val-chip">2:00</span>
+          </td>
+          <td>10 sec</td><td>10 min</td><td>+1s, +5s, +10s, +30s, +1min</td><td>Per work interval</td>
+        </tr>
+        <tr>
+          <td><strong>Rest Time</strong></td>
+          <td>
+            <span class="val-chip">5s</span><span class="val-chip highlight">10s</span>
+            <span class="val-chip highlight">15s</span><span class="val-chip highlight">20s</span>
+            <span class="val-chip highlight">30s</span><span class="val-chip">45s</span><span class="val-chip">1:00</span>
+          </td>
+          <td>5 sec</td><td>5 min</td><td>+1s, +5s, +10s, +30s, +1min</td><td>Per rest interval</td>
+        </tr>
+        <tr>
+          <td><strong>Move (Station) Time</strong></td>
+          <td>
+            <span class="val-chip">5s</span><span class="val-chip highlight">10s</span>
+            <span class="val-chip highlight">15s</span><span class="val-chip highlight">20s</span>
+            <span class="val-chip">30s</span>
+          </td>
+          <td>5 sec</td><td>2 min</td><td>+1s, +5s, +10s, +30s, +1min</td><td>Time to physically move stations</td>
+        </tr>
+        <tr>
+          <td><strong>Repeated Cycles</strong></td>
+          <td>
+            <span class="val-chip highlight">1</span><span class="val-chip highlight">2</span>
+            <span class="val-chip">3</span><span class="val-chip">4</span>
+          </td>
+          <td>1</td><td>10</td><td>+1</td><td>Full rotations through all stations</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="matrix-section">
+    <h3>Sequence Pattern Matrix — Station-Interval Modes</h3>
+    <table class="matrix-table">
+      <thead>
+        <tr><th>Mode</th><th>Sequence per Station</th><th>Use Case</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Standard</strong><br><small style="color:var(--text-muted)">Work/Rest Alternating</small></td>
+          <td>
+            <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">W</span>
+            <span class="val-chip" style="border-color:var(--rest);color:var(--rest)">R</span>
+            <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">W</span>
+            <span class="val-chip" style="border-color:var(--rest);color:var(--rest)">R</span>
+            <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">W</span>
+            →
+            <span class="val-chip" style="border-color:var(--move);color:var(--move)">MOVE</span>
+          </td>
+          <td>Conditioning / HIIT with recovery built-in</td>
+        </tr>
+        <tr>
+          <td><strong>Combo Station</strong><br><small style="color:var(--text-muted)">Work → Move (no rest)</small></td>
+          <td>
+            <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">W</span>
+            <span class="val-chip" style="border-color:var(--move);color:var(--move)">MOVE</span>
+            <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">W</span>
+            <span class="val-chip" style="border-color:var(--move);color:var(--move)">MOVE</span>
+            <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">W</span>
+            <span class="val-chip" style="border-color:var(--move);color:var(--move)">MOVE</span>
+          </td>
+          <td>Superset-style; back-to-back stations with brief transition</td>
+        </tr>
+        <tr>
+          <td><strong>Back-to-Back Work</strong><br><small style="color:var(--text-muted)">All work then rest</small></td>
+          <td>
+            <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">W</span>
+            <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">W</span>
+            <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">W</span>
+            <span class="val-chip" style="border-color:var(--rest);color:var(--rest)">R</span>
+            →
+            <span class="val-chip" style="border-color:var(--move);color:var(--move)">MOVE</span>
+          </td>
+          <td>Density training; max effort sets before rest</td>
+        </tr>
+        <tr>
+          <td><strong>Pod-Open + Interval Mix</strong></td>
+          <td>Pod A: <span class="val-chip" style="border-color:var(--transition);color:var(--transition)">OPEN</span> &nbsp; Pod B: <span class="val-chip highlight" style="border-color:var(--work);color:var(--work)">INTERVAL</span></td>
+          <td>Strength pod (open) + conditioning pod (interval) running simultaneously</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="matrix-section">
+    <h3>Session Template Examples</h3>
+    <table class="matrix-table">
+      <thead>
+        <tr><th>Session Type</th><th>Pod Type</th><th>Work</th><th>Rest</th><th>Move</th><th>Stations</th><th>Cycles</th><th>Total Duration</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Strength Open</td><td>Pod-Open</td><td>3:00</td><td>—</td><td>15s</td><td>3</td><td>2</td><td>~20 min</td></tr>
+        <tr><td>HIIT Conditioning</td><td>Station-Interval</td><td>40s</td><td>20s</td><td>15s</td><td>4</td><td>2</td><td>~20 min</td></tr>
+        <tr><td>Tabata Style</td><td>Station-Interval</td><td>20s</td><td>10s</td><td>10s</td><td>3</td><td>3</td><td>~15 min</td></tr>
+        <tr><td>Combo Circuit</td><td>Station-Interval (Combo)</td><td>45s</td><td>—</td><td>10s</td><td>4</td><td>2</td><td>~20 min</td></tr>
+        <tr><td>Accessory Work</td><td>Station-Interval</td><td>30s</td><td>30s</td><td>15s</td><td>3</td><td>2</td><td>~12 min</td></tr>
+        <tr><td>Endurance Open</td><td>Pod-Open</td><td>5:00</td><td>—</td><td>20s</td><td>2</td><td>3</td><td>~32 min</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let pods = [];
+let nextPodId = 1;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+// ─── Default pod factory ───
+function createPod() {
+  return {
+    id: nextPodId++,
+    name: `Pod ${nextPodId - 1}`,
+    type: 'station', // 'pod-open' | 'station'
+    // Pod-Open settings
+    po_workMin: 2, po_workSec: 0,
+    po_transMin: 0, po_transSec: 15,
+    po_cycles: 2,
+    po_stations: 3,
+    // Station-Interval settings
+    si_workSets: 1, si_restSets: 1, si_moveSets: 1, si_stations: 3, si_cycles: 1,
+    si_workMin: 0, si_workSec: 40,
+    si_restMin: 0, si_restSec: 20,
+    si_moveMin: 0, si_moveSec: 15,
+    si_comboMode: false,
+    si_backToBack: false,
+    // Runtime
+    sequence: [],
+    seqIndex: 0,
+    timeRemaining: 0,
+    totalTime: 0,
+    status: 'idle', // idle | running | paused | complete
+    intervalId: null,
+  };
+}
+
+// ═══════════════════════════════════════════════════════
+//  SEQUENCE BUILDER
+// ═══════════════════════════════════════════════════════
+function buildSequence(pod) {
+  const seq = [];
+  if (pod.type === 'pod-open') {
+    const workSec = pod.po_workMin * 60 + pod.po_workSec;
+    const transSec = pod.po_transMin * 60 + pod.po_transSec;
+    for (let c = 0; c < pod.po_cycles; c++) {
+      for (let s = 0; s < pod.po_stations; s++) {
+        seq.push({ phase: 'work', duration: workSec, label: `Work — Station ${s + 1}`, cycle: c + 1, station: s + 1 });
+        if (s < pod.po_stations - 1) {
+          seq.push({ phase: 'transition', duration: transSec, label: `Transition → Station ${s + 2}`, cycle: c + 1, station: s + 1 });
+        }
+      }
+      if (c < pod.po_cycles - 1) {
+        seq.push({ phase: 'transition', duration: transSec, label: `Cycle ${c + 1} → ${c + 2} Rest`, cycle: c + 1, station: pod.po_stations });
+      }
+    }
+  } else {
+    const workSec = pod.si_workMin * 60 + pod.si_workSec;
+    const restSec = pod.si_restMin * 60 + pod.si_restSec;
+    const moveSec = pod.si_moveMin * 60 + pod.si_moveSec;
+    for (let c = 0; c < pod.si_cycles; c++) {
+      for (let st = 0; st < pod.si_stations; st++) {
+        if (pod.si_comboMode) {
+          // Work → Move (repeat workSets times)
+          for (let w = 0; w < pod.si_workSets; w++) {
+            seq.push({ phase: 'work', duration: workSec, label: `Work ${w + 1}/${pod.si_workSets}`, cycle: c + 1, station: st + 1 });
+            if (w < pod.si_workSets - 1) {
+              seq.push({ phase: 'move', duration: moveSec, label: `Change Station`, cycle: c + 1, station: st + 1 });
+            }
+          }
+        } else if (pod.si_backToBack) {
+          // All work sets, then rest sets, then move
+          for (let w = 0; w < pod.si_workSets; w++) {
+            seq.push({ phase: 'work', duration: workSec, label: `Work ${w + 1}/${pod.si_workSets}`, cycle: c + 1, station: st + 1 });
+          }
+          for (let r = 0; r < pod.si_restSets; r++) {
+            seq.push({ phase: 'rest', duration: restSec, label: `Rest ${r + 1}/${pod.si_restSets}`, cycle: c + 1, station: st + 1 });
+          }
+        } else {
+          // Alternating W→R→W→R...
+          const totalSets = Math.max(pod.si_workSets, pod.si_restSets);
+          for (let s = 0; s < totalSets; s++) {
+            if (s < pod.si_workSets) {
+              seq.push({ phase: 'work', duration: workSec, label: `Work ${s + 1}/${pod.si_workSets}`, cycle: c + 1, station: st + 1 });
+            }
+            if (s < pod.si_restSets) {
+              seq.push({ phase: 'rest', duration: restSec, label: `Rest ${s + 1}/${pod.si_restSets}`, cycle: c + 1, station: st + 1 });
+            }
+          }
+        }
+        // Move to next station (not after last station)
+        if (st < pod.si_stations - 1) {
+          for (let m = 0; m < pod.si_moveSets; m++) {
+            seq.push({ phase: 'move', duration: moveSec, label: `Move → Station ${st + 2}`, cycle: c + 1, station: st + 1 });
+          }
+        }
+      }
+      // Between cycles
+      if (c < pod.si_cycles - 1) {
+        seq.push({ phase: 'rest', duration: restSec, label: `Rest — Next Cycle`, cycle: c + 1, station: pod.si_stations });
+      }
+    }
+  }
+  return seq;
+}
+
+function totalDuration(pod) {
+  return buildSequence(pod).reduce((s, e) => s + e.duration, 0);
+}
+
+// ═══════════════════════════════════════════════════════
+//  TIMER ENGINE
+// ═══════════════════════════════════════════════════════
+function startPod(pod) {
+  if (pod.status === 'running') return;
+  if (pod.status === 'idle' || pod.status === 'complete') {
+    pod.sequence = buildSequence(pod);
+    pod.seqIndex = 0;
+    if (pod.sequence.length === 0) return;
+    pod.timeRemaining = pod.sequence[0].duration;
+    pod.totalTime = pod.sequence[0].duration;
+  }
+  pod.status = 'running';
+  pod.intervalId = setInterval(() => tickPod(pod), 1000);
+  renderDisplay();
+}
+
+function tickPod(pod) {
+  if (pod.status !== 'running') return;
+  pod.timeRemaining--;
+
+  // Countdown beeps at 3,2,1
+  if (pod.timeRemaining <= 3 && pod.timeRemaining > 0) beep(pod.timeRemaining <= 1 ? 880 : 660, 0.15);
+
+  if (pod.timeRemaining <= 0) {
+    beep(440, 0.4);
+    pod.seqIndex++;
+    if (pod.seqIndex >= pod.sequence.length) {
+      pod.status = 'complete';
+      clearInterval(pod.intervalId);
+      pod.intervalId = null;
+      beep(523, 0.3, 0); beep(659, 0.3, 0.3); beep(784, 0.5, 0.6);
+    } else {
+      pod.timeRemaining = pod.sequence[pod.seqIndex].duration;
+      pod.totalTime = pod.sequence[pod.seqIndex].duration;
+    }
+  }
+  renderTimerCard(pod);
+}
+
+function pausePod(pod) {
+  if (pod.status === 'running') {
+    pod.status = 'paused';
+    clearInterval(pod.intervalId);
+    pod.intervalId = null;
+  } else if (pod.status === 'paused') {
+    startPod(pod);
+    return;
+  }
+  renderTimerCard(pod);
+}
+
+function resetPod(pod) {
+  clearInterval(pod.intervalId);
+  pod.intervalId = null;
+  pod.status = 'idle';
+  pod.seqIndex = 0;
+  pod.sequence = [];
+  pod.timeRemaining = 0;
+  renderTimerCard(pod);
+}
+
+function startAllTimers() { pods.forEach(startPod); }
+function pauseAllTimers() { pods.forEach(pausePod); }
+function resetAllTimers() { pods.forEach(resetPod); }
+
+// ═══════════════════════════════════════════════════════
+//  AUDIO
+// ═══════════════════════════════════════════════════════
+function beep(freq = 440, duration = 0.2, delay = 0) {
+  try {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+    osc.start(audioCtx.currentTime + delay);
+    osc.stop(audioCtx.currentTime + delay + duration + 0.05);
+  } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════
+//  FORMAT
+// ═══════════════════════════════════════════════════════
+function fmtTime(secs) {
+  if (secs < 0) secs = 0;
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function phaseColor(phase) {
+  return { work: 'var(--work)', rest: 'var(--rest)', move: 'var(--move)', transition: 'var(--transition)', idle: 'var(--idle)', complete: 'var(--complete)' }[phase] || 'var(--idle)';
+}
+
+function phaseLabel(phase, custom) {
+  if (custom) return custom;
+  return { work: '💪 WORK', rest: '🔵 REST', move: '➡ MOVE', transition: '🔄 TRANSITION', idle: 'READY', complete: '✓ COMPLETE' }[phase] || phase.toUpperCase();
+}
+
+// ═══════════════════════════════════════════════════════
+//  SETUP UI
+// ═══════════════════════════════════════════════════════
+function addPod() {
+  pods.push(createPod());
+  renderSetup();
+}
+
+function removePod(id) {
+  const pod = pods.find(p => p.id === id);
+  if (pod) { clearInterval(pod.intervalId); }
+  pods = pods.filter(p => p.id !== id);
+  renderSetup();
+}
+
+function setPodType(id, type) {
+  const pod = pods.find(p => p.id === id);
+  if (pod) { pod.type = type; renderSetup(); }
+}
+
+function updatePod(id, key, value) {
+  const pod = pods.find(p => p.id === id);
+  if (pod) pod[key] = value;
+  renderSetupCard(id);
+}
+
+function adjustPod(id, key, delta) {
+  const pod = pods.find(p => p.id === id);
+  if (!pod) return;
+  pod[key] = Math.max(0, (pod[key] || 0) + delta);
+  renderSetupCard(id);
+}
+
+function togglePodBool(id, key) {
+  const pod = pods.find(p => p.id === id);
+  if (pod) { pod[key] = !pod[key]; renderSetupCard(id); }
+}
+
+function renderSetup() {
+  const grid = document.getElementById('pod-grid');
+  grid.innerHTML = '';
+  pods.forEach(pod => {
+    const el = document.createElement('div');
+    el.id = `pod-card-${pod.id}`;
+    el.className = 'pod-card';
+    grid.appendChild(el);
+    renderSetupCard(pod.id);
+  });
+  if (pods.length === 0) {
+    grid.innerHTML = `<div style="color:var(--text-muted);padding:40px;text-align:center;grid-column:1/-1;">
+      Click <strong>+ Add Pod</strong> to configure your first timer pod.
+    </div>`;
+  }
+}
+
+function renderSetupCard(id) {
+  const pod = pods.find(p => p.id === id);
+  if (!pod) return;
+  const el = document.getElementById(`pod-card-${pod.id}`);
+  if (!pod || !el) return;
+
+  const seq = buildSequence(pod);
+  const totalSec = seq.reduce((s, e) => s + e.duration, 0);
+  const previewTags = seq.slice(0, 12).map(e =>
+    `<span class="phase-tag ${e.phase}">${e.phase === 'work' ? 'W' : e.phase === 'rest' ? 'R' : e.phase === 'move' ? 'M' : 'T'}${fmtTime(e.duration)}</span>`
+  ).join('') + (seq.length > 12 ? `<span style="color:var(--text-muted);font-size:0.7rem"> +${seq.length-12} more</span>` : '');
+
+  el.innerHTML = `
+    <div class="pod-card-header">
+      <input class="pod-name-input" value="${pod.name}" onchange="updatePod(${pod.id},'name',this.value)" />
+      <button class="btn-ghost btn-sm" onclick="removePod(${pod.id})">✕</button>
+    </div>
+    <div class="type-selector">
+      <button class="type-btn pod-open ${pod.type==='pod-open'?'active':''}" onclick="setPodType(${pod.id},'pod-open')">Pod-Open Timer</button>
+      <button class="type-btn station ${pod.type==='station'?'active':''}" onclick="setPodType(${pod.id},'station')">Station-Interval Timer</button>
+    </div>
+
+    ${pod.type === 'pod-open' ? renderPodOpenFields(pod) : renderStationFields(pod)}
+
+    <hr class="divider">
+    <div class="section-label">Sequence Preview (${fmtTime(totalSec)} total)</div>
+    <div class="sets-display">${previewTags || '<span style="color:var(--text-muted)">No sequence — check settings</span>'}</div>
+  `;
+}
+
+function renderPodOpenFields(pod) {
+  return `
+    <div class="section-label">Pod-Open Settings</div>
+
+    <div class="field-group">
+      <div class="field-label">Work Time</div>
+      <div class="field-row">
+        <label>min</label>
+        <input class="num-input" type="number" min="0" max="60" value="${pod.po_workMin}" onchange="updatePod(${pod.id},'po_workMin',+this.value)" />
+        <label>sec</label>
+        <input class="num-input" type="number" min="0" max="59" value="${pod.po_workSec}" onchange="updatePod(${pod.id},'po_workSec',+this.value)" />
+      </div>
+      <div class="quick-add">
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'po_workSec',10)">+10s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'po_workSec',30)">+30s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'po_workMin',1)">+1min</span>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">Transition (Pod) Time</div>
+      <div class="field-row">
+        <label>min</label>
+        <input class="num-input" type="number" min="0" max="5" value="${pod.po_transMin}" onchange="updatePod(${pod.id},'po_transMin',+this.value)" />
+        <label>sec</label>
+        <input class="num-input" type="number" min="0" max="59" value="${pod.po_transSec}" onchange="updatePod(${pod.id},'po_transSec',+this.value)" />
+      </div>
+      <div class="quick-add">
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'po_transSec',5)">+5s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'po_transSec',10)">+10s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'po_transSec',15)">+15s</span>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">Stations per Pod</div>
+      <div class="field-row">
+        <input class="num-input" type="number" min="2" max="4" value="${pod.po_stations}" onchange="updatePod(${pod.id},'po_stations',Math.min(4,Math.max(2,+this.value)))" />
+        <span style="color:var(--text-muted);font-size:0.8rem">(2–4 stations)</span>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-label">Repeated Cycles</div>
+      <div class="field-row">
+        <input class="num-input" type="number" min="1" max="10" value="${pod.po_cycles}" onchange="updatePod(${pod.id},'po_cycles',Math.max(1,+this.value))" />
+        <span style="color:var(--text-muted);font-size:0.8rem">full rotations</span>
+      </div>
+      <div class="quick-add">
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'po_cycles',1)">+1</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'po_cycles',2)">+2</span>
+      </div>
+    </div>
+  `;
+}
+
+function renderStationFields(pod) {
+  return `
+    <div class="section-label">Mode</div>
+    <div class="toggle-row">
+      <button class="toggle ${pod.si_comboMode?'on':''}" onclick="togglePodBool(${pod.id},'si_comboMode');if(pods.find(p=>p.id===${pod.id}).si_comboMode)updatePod(${pod.id},'si_backToBack',false)"></button>
+      <span class="toggle-label">Combo Station (Work → Move, no rest)</span>
+    </div>
+    <div class="toggle-row">
+      <button class="toggle ${pod.si_backToBack?'on':''}" onclick="togglePodBool(${pod.id},'si_backToBack');if(pods.find(p=>p.id===${pod.id}).si_backToBack)updatePod(${pod.id},'si_comboMode',false)"></button>
+      <span class="toggle-label">Back-to-Back Work (all W sets then R sets)</span>
+    </div>
+
+    <div class="section-label">Sets per Station</div>
+
+    <div class="field-group">
+      <div class="field-row" style="gap:16px;">
+        <div>
+          <div class="field-label">Work Sets</div>
+          <input class="num-input" type="number" min="1" max="10" value="${pod.si_workSets}" onchange="updatePod(${pod.id},'si_workSets',Math.max(1,+this.value))" />
+          <div class="quick-add">
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_workSets',1)">+1</span>
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_workSets',2)">+2</span>
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_workSets',3)">+3</span>
+          </div>
+        </div>
+        ${!pod.si_comboMode ? `<div>
+          <div class="field-label">Rest Sets</div>
+          <input class="num-input" type="number" min="0" max="10" value="${pod.si_restSets}" onchange="updatePod(${pod.id},'si_restSets',Math.max(0,+this.value))" />
+          <div class="quick-add">
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_restSets',1)">+1</span>
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_restSets',2)">+2</span>
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_restSets',3)">+3</span>
+          </div>
+        </div>` : ''}
+        <div>
+          <div class="field-label">Move Sets</div>
+          <input class="num-input" type="number" min="0" max="5" value="${pod.si_moveSets}" onchange="updatePod(${pod.id},'si_moveSets',Math.max(0,+this.value))" />
+          <div class="quick-add">
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_moveSets',1)">+1</span>
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_moveSets',2)">+2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <div class="field-row" style="gap:16px;">
+        <div>
+          <div class="field-label">Stations</div>
+          <input class="num-input" type="number" min="1" max="12" value="${pod.si_stations}" onchange="updatePod(${pod.id},'si_stations',Math.max(1,+this.value))" />
+          <div class="quick-add">
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_stations',1)">+1</span>
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_stations',2)">+2</span>
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_stations',3)">+3</span>
+          </div>
+        </div>
+        <div>
+          <div class="field-label">Cycles</div>
+          <input class="num-input" type="number" min="1" max="10" value="${pod.si_cycles}" onchange="updatePod(${pod.id},'si_cycles',Math.max(1,+this.value))" />
+          <div class="quick-add">
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_cycles',1)">+1</span>
+            <span class="qa-btn" onclick="adjustPod(${pod.id},'si_cycles',2)">+2</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">Timing per Set</div>
+    <div class="field-group">
+      <div class="field-label">Work Time</div>
+      <div class="field-row">
+        <label>min</label>
+        <input class="num-input" type="number" min="0" max="60" value="${pod.si_workMin}" onchange="updatePod(${pod.id},'si_workMin',+this.value)" />
+        <label>sec</label>
+        <input class="num-input" type="number" min="0" max="59" value="${pod.si_workSec}" onchange="updatePod(${pod.id},'si_workSec',+this.value)" />
+      </div>
+      <div class="quick-add">
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_workSec',1)">+1s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_workSec',5)">+5s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_workSec',10)">+10s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_workSec',30)">+30s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_workMin',1)">+1min</span>
+      </div>
+    </div>
+
+    ${!pod.si_comboMode ? `
+    <div class="field-group">
+      <div class="field-label">Rest Time</div>
+      <div class="field-row">
+        <label>min</label>
+        <input class="num-input" type="number" min="0" max="10" value="${pod.si_restMin}" onchange="updatePod(${pod.id},'si_restMin',+this.value)" />
+        <label>sec</label>
+        <input class="num-input" type="number" min="0" max="59" value="${pod.si_restSec}" onchange="updatePod(${pod.id},'si_restSec',+this.value)" />
+      </div>
+      <div class="quick-add">
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_restSec',1)">+1s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_restSec',5)">+5s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_restSec',10)">+10s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_restSec',30)">+30s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_restMin',1)">+1min</span>
+      </div>
+    </div>` : ''}
+
+    <div class="field-group">
+      <div class="field-label">Move (Station Change) Time</div>
+      <div class="field-row">
+        <label>min</label>
+        <input class="num-input" type="number" min="0" max="5" value="${pod.si_moveMin}" onchange="updatePod(${pod.id},'si_moveMin',+this.value)" />
+        <label>sec</label>
+        <input class="num-input" type="number" min="0" max="59" value="${pod.si_moveSec}" onchange="updatePod(${pod.id},'si_moveSec',+this.value)" />
+      </div>
+      <div class="quick-add">
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_moveSec',1)">+1s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_moveSec',5)">+5s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_moveSec',10)">+10s</span>
+        <span class="qa-btn" onclick="adjustPod(${pod.id},'si_moveSec',30)">+30s</span>
+      </div>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════
+//  DISPLAY RENDER
+// ═══════════════════════════════════════════════════════
+function renderDisplay() {
+  const grid = document.getElementById('display-grid');
+  const n = pods.length;
+  grid.className = `display-grid pods-${Math.min(n, 6)}`;
+  grid.innerHTML = '';
+  pods.forEach(pod => {
+    const el = document.createElement('div');
+    el.id = `tc-${pod.id}`;
+    grid.appendChild(el);
+    renderTimerCard(pod);
+  });
+}
+
+function renderTimerCard(pod) {
+  const el = document.getElementById(`tc-${pod.id}`);
+  if (!el) return;
+  const cur = pod.sequence[pod.seqIndex] || null;
+  const phase = pod.status === 'idle' ? 'idle' : pod.status === 'complete' ? 'complete' : (cur ? cur.phase : 'idle');
+  const progress = (pod.totalTime > 0) ? ((pod.totalTime - pod.timeRemaining) / pod.totalTime * 100) : 0;
+  const isFlashing = pod.status === 'running' && pod.timeRemaining <= 3 && pod.timeRemaining > 0;
+  const cycleInfo = cur ? `Cycle ${cur.cycle} · Station ${cur.station}` : '';
+  const seqInfo = `Step ${pod.seqIndex + 1}/${pod.sequence.length}`;
+
+  el.className = `timer-card phase-${phase} ${isFlashing ? 'pulsing' : ''}`;
+  el.innerHTML = `
+    <div class="tc-pod-name">${pod.name}</div>
+    <div class="tc-type-badge">${pod.type === 'pod-open' ? 'Pod-Open' : 'Station-Interval'}</div>
+    <div class="tc-phase-label">${phaseLabel(phase, cur?.label)}</div>
+    <div class="tc-countdown">${pod.status === 'idle' ? '–:––' : fmtTime(pod.timeRemaining)}</div>
+    <div class="tc-progress-bar"><div class="tc-progress-fill" style="width:${progress}%"></div></div>
+    <div class="tc-info">${cycleInfo ? cycleInfo + ' · ' : ''}${pod.status !== 'idle' ? seqInfo : 'Ready to start'}</div>
+    <div class="tc-controls">
+      ${pod.status === 'idle' || pod.status === 'complete'
+        ? `<button class="btn-success btn-sm" onclick="startPod(pods.find(p=>p.id===${pod.id}))">▶ Start</button>`
+        : pod.status === 'running'
+        ? `<button class="btn-ghost btn-sm" onclick="pausePod(pods.find(p=>p.id===${pod.id}))">⏸ Pause</button>`
+        : `<button class="btn-success btn-sm" onclick="startPod(pods.find(p=>p.id===${pod.id}))">▶ Resume</button>`}
+      <button class="btn-danger btn-sm" onclick="resetPod(pods.find(p=>p.id===${pod.id}))">↺ Reset</button>
+    </div>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════
+//  NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', ['setup','display','matrix'][i] === tab);
+  });
+  document.getElementById('setup-view').style.display = tab === 'setup' ? '' : 'none';
+  document.getElementById('display-view').style.display = tab === 'display' ? '' : 'none';
+  document.getElementById('matrix-view').style.display = tab === 'matrix' ? '' : 'none';
+  if (tab === 'display') renderDisplay();
+}
+
+function startAll() {
+  showTab('display');
+  setTimeout(startAllTimers, 100);
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().catch(() => {});
+  } else {
+    document.exitFullscreen();
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT — load two example pods
+// ═══════════════════════════════════════════════════════
+(function init() {
+  // Example Pod 1: Pod-Open (Strength)
+  const p1 = createPod();
+  p1.name = 'Strength Pod';
+  p1.type = 'pod-open';
+  p1.po_workMin = 2; p1.po_workSec = 0;
+  p1.po_transMin = 0; p1.po_transSec = 15;
+  p1.po_cycles = 2;
+  p1.po_stations = 3;
+  pods.push(p1);
+
+  // Example Pod 2: Station-Interval (Conditioning)
+  const p2 = createPod();
+  p2.name = 'Conditioning Pod';
+  p2.type = 'station';
+  p2.si_workSets = 2; p2.si_restSets = 1; p2.si_moveSets = 1; p2.si_stations = 3; p2.si_cycles = 2;
+  p2.si_workMin = 0; p2.si_workSec = 40;
+  p2.si_restMin = 0; p2.si_restSec = 20;
+  p2.si_moveMin = 0; p2.si_moveSec = 15;
+  pods.push(p2);
+
+  renderSetup();
+})();
+</script>
+</body>
+</html>
