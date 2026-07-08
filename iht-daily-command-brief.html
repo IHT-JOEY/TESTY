@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IHT Factor — Daily Command Brief</title>
+<style>
+:root{
+  --void:#050505;
+  --panel:#0b0c10;
+  --panel2:#0f1114;
+  --field:#141619;
+  --teal:#00F0FF;
+  --teal-dim:#0a5a63;
+  --white:#FFFFFF;
+  --grey:#A0A0A0;
+  --green:#2be37a;
+  --yellow:#ffd23f;
+  --red:#ff5c5c;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--void);color:var(--white);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh}
+::selection{background:var(--teal);color:#000}
+input,textarea,select{font-family:inherit}
+
+/* ── Top bar ── */
+.topbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px;background:var(--panel);border-bottom:2px solid var(--teal);box-shadow:0 0 14px rgba(0,240,255,.15)}
+.brand{font-size:1.15rem;font-weight:800;letter-spacing:.06em;color:var(--teal);text-shadow:0 0 10px rgba(0,240,255,.4)}
+.brand small{display:block;font-size:.65rem;font-weight:600;color:var(--grey);letter-spacing:.1em;margin-top:2px}
+.tabs{display:flex;gap:6px;margin-left:auto}
+.tab-btn{background:var(--panel2);border:1px solid var(--teal-dim);color:var(--grey);padding:8px 16px;border-radius:6px;font-weight:700;font-size:.82rem;cursor:pointer;letter-spacing:.03em}
+.tab-btn.active{background:rgba(0,240,255,.08);border-color:var(--teal);color:var(--teal)}
+.actions{display:flex;gap:8px}
+.actions button{background:transparent;border:1px solid var(--teal-dim);color:var(--grey);padding:8px 14px;border-radius:6px;font-size:.78rem;font-weight:700;cursor:pointer}
+.actions button:hover{border-color:var(--teal);color:var(--teal)}
+
+.panel{padding:20px;max-width:1600px;margin:0 auto}
+.hidden{display:none}
+
+/* ── Header bar inside dashboard ── */
+.brief-header{display:flex;flex-wrap:wrap;gap:22px;align-items:center;background:var(--panel);border:1px solid var(--teal);border-radius:10px;padding:16px 20px;margin-bottom:18px;box-shadow:0 0 12px rgba(0,240,255,.12)}
+.brief-title{font-size:1.3rem;font-weight:900;letter-spacing:.05em;color:var(--white)}
+.brief-meta{display:flex;gap:24px;flex-wrap:wrap;margin-left:auto;font-size:.82rem}
+.brief-meta div{color:var(--grey)}
+.brief-meta b{color:var(--teal);font-weight:700}
+
+/* ── Cards ── */
+.card{background:var(--panel);border:1px solid var(--teal);border-radius:10px;padding:14px 16px;box-shadow:0 0 10px rgba(0,240,255,.08)}
+.card h3{font-size:.72rem;letter-spacing:.12em;color:var(--teal);text-transform:uppercase;margin-bottom:10px;border-bottom:1px solid var(--teal-dim);padding-bottom:8px}
+
+/* ── KPI grid ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--panel);border:1px solid var(--teal);border-radius:10px;padding:14px;text-align:center;box-shadow:0 0 10px rgba(0,240,255,.08)}
+.kpi .label{font-size:.66rem;letter-spacing:.1em;color:var(--grey);text-transform:uppercase;margin-bottom:6px}
+.kpi .value{font-size:1.5rem;font-weight:900;color:var(--white)}
+.kpi .trend{font-size:.78rem;font-weight:700;margin-top:6px}
+.trend.green{color:var(--green)} .trend.yellow{color:var(--yellow)} .trend.red{color:var(--red)}
+
+/* ── Middle grid ── */
+.middle-grid{display:grid;grid-template-columns:1fr 2fr 1.2fr;gap:14px;margin-bottom:18px}
+@media(max-width:1200px){.middle-grid{grid-template-columns:1fr}}
+.cc-list{list-style:none;font-size:.85rem;display:flex;flex-direction:column;gap:8px}
+.cc-list li{display:flex;justify-content:space-between;gap:10px;color:var(--grey)}
+.cc-list li b{color:var(--white)}
+.cc-list li.danger b{color:var(--red)}
+
+.session-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:700px){.session-cols{grid-template-columns:repeat(2,1fr)}}
+.session-col h4{font-size:.72rem;color:var(--teal);text-align:center;letter-spacing:.05em;margin-bottom:8px}
+.tier{border:1px solid var(--teal-dim);border-radius:8px;padding:8px;margin-bottom:8px;font-size:.72rem;background:var(--panel2)}
+.tier .tag{font-weight:800;display:block;margin-bottom:4px}
+.tier.hp .tag{color:var(--red)}
+.tier.rr .tag{color:var(--yellow)}
+.tier.ao .tag{color:var(--green)}
+.tier .name{color:var(--white);font-weight:700}
+.tier .note{color:var(--grey);display:block;margin:2px 0}
+.tier .action{color:var(--teal);font-style:italic;display:block}
+
+table.brief-table{width:100%;border-collapse:collapse;font-size:.78rem}
+table.brief-table th{color:var(--teal);text-align:left;font-size:.66rem;letter-spacing:.06em;text-transform:uppercase;border-bottom:1px solid var(--teal-dim);padding:6px 4px}
+table.brief-table td{padding:6px 4px;border-bottom:1px solid #1a1c20;color:var(--grey)}
+table.brief-table td.strong{color:var(--white);font-weight:700}
+table.brief-table tr:last-child td{border-bottom:none}
+
+/* ── Bottom grid ── */
+.bottom-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:1100px){.bottom-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.bottom-grid{grid-template-columns:1fr}}
+.stat-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px;font-size:.78rem}
+.stat-row span b{display:block;font-size:1rem}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.capacity-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.cap-cell{border:1px solid var(--teal-dim);border-radius:8px;padding:8px;text-align:center;background:var(--panel2)}
+.cap-cell .pct{font-size:1.1rem;font-weight:900}
+.cap-cell .ratio{font-size:.7rem;color:var(--grey)}
+.cap-cell .status{font-size:.68rem;font-weight:700;margin-top:2px}
+.status-good{color:var(--green)} .status-strong{color:var(--green)} .status-underfilled{color:var(--yellow)}
+.callout{margin-top:10px;font-size:.76rem;color:var(--grey);border-top:1px dashed var(--teal-dim);padding-top:8px}
+.callout b{color:var(--teal)}
+.list-plain{list-style:none;font-size:.82rem;display:flex;flex-direction:column;gap:8px;color:var(--grey)}
+.list-plain b{color:var(--white)}
+ol.agenda{font-size:.82rem;color:var(--grey);padding-left:18px;display:flex;flex-direction:column;gap:5px}
+.blocker-list{list-style:none;display:flex;flex-direction:column;gap:8px;font-size:.82rem}
+.blocker-list li{color:var(--white);border-left:2px solid var(--teal);padding-left:8px}
+
+/* ── Data entry ── */
+.entry-section{margin-bottom:20px}
+.entry-section h2{font-size:.78rem;letter-spacing:.1em;color:var(--teal);text-transform:uppercase;margin-bottom:10px;border-bottom:1px solid var(--teal-dim);padding-bottom:6px}
+.field-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:.68rem;color:var(--grey);letter-spacing:.03em}
+.field input,.field textarea{background:var(--field);border:1px solid var(--teal-dim);color:var(--white);padding:7px 9px;border-radius:6px;font-size:.82rem}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--teal)}
+.row-card{border:1px solid var(--teal-dim);border-radius:8px;padding:10px;margin-bottom:10px;background:var(--panel2);position:relative}
+.row-card .rm{position:absolute;top:6px;right:8px;background:none;border:none;color:var(--red);cursor:pointer;font-size:.9rem}
+.add-btn{background:transparent;border:1px dashed var(--teal-dim);color:var(--teal);padding:8px 12px;border-radius:6px;font-size:.78rem;cursor:pointer;margin-top:4px}
+.add-btn:hover{border-color:var(--teal)}
+.session-entry-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media(max-width:900px){.session-entry-grid{grid-template-columns:repeat(2,1fr)}}
+
+@media print{
+  .topbar .actions,.tab-btn{display:none!important}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">IHT FACTOR<small>DAILY COMMAND BRIEF</small></div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="dashboard">📊 Command Brief</button>
+    <button class="tab-btn" data-tab="entry">📥 Data Entry</button>
+  </div>
+  <div class="actions">
+    <button id="printBtn">🖨 Print</button>
+    <button id="resetBtn">↺ Reset Sample</button>
+  </div>
+</div>
+
+<div id="dashboard" class="panel"></div>
+<div id="entry" class="panel hidden"></div>
+
+<script>
+/* ---------- Default / sample state ---------- */
+const DEFAULT_STATE = {
+  meta:{ date:"Thursday, July 9", prepared:"5:30 AM", duration:"15 min", goal:"Attention → Action" },
+  kpis:{
+    revenuePace:{v:"$84.7K", t:"↑ 12% vs yesterday", c:"green"},
+    leads:{v:"37", t:"↑ 8 vs yesterday", c:"green"},
+    intros:{v:"18", t:"↑ 4 vs yesterday", c:"green"},
+    introConv:{v:"38%", t:"↑ 5pp vs 7-day avg", c:"green"},
+    active:{v:"612", t:"↑ 6 vs yesterday", c:"green"},
+    attendance:{v:"248", t:"↑ 9 vs yesterday", c:"green"},
+    capacity:{v:"72%", t:"↓ 3pp vs yesterday", c:"yellow"},
+    churn:{v:"9%", t:"↑ 1pp vs yesterday", c:"red"}
+  },
+  command:{
+    sessionsToday:"4", totalBooked:"248", openSpots:"100", firstVisits:"12",
+    introClients:"18", atRisk:"14", convOpps:"16", milestones:"6", adminIssues:"2"
+  },
+  sessionBooked:{ "6am":"54", "7am":"68", "8am":"66", "5pm":"60" },
+  retentionHeader:{ immediate:"3", decline:"7", recovered:"4" },
+  capacity:[
+    {label:"6AM", pct:"78%", ratio:"42/54", status:"Good"},
+    {label:"7AM", pct:"93%", ratio:"63/68", status:"Strong"},
+    {label:"8AM", pct:"64%", ratio:"42/66", status:"Underfilled"},
+    {label:"5PM", pct:"55%", ratio:"33/60", status:"Underfilled"}
+  ],
+  activationTarget:"Target pushes for 8AM & 5PM via SMS + last-call outreach by 9:00 AM.",
+  engagement:{
+    birthdays:"3 today (See list)", scanReviews:"14 members", below4x:"27 members",
+    unredeemed:"19 sessions", referralAsk:"11 members"
+  },
+  blockers:[
+    "Approve OnePass campaign creative for weekend push.",
+    "Decide on pricing incentive for July promo.",
+    "Staffing gap on Saturday 8AM — approval to bring in backup coach."
+  ],
+  sessionIntel:{
+    "6am":{
+      hp:{name:"Jake Thompson", note:"Strong trial engagement.", action:"Book intro today."},
+      rr:{name:"Megan Collins", note:"Missed 2 weeks.", action:"Check-in + encourage."},
+      ao:{name:"Alex Rivera", note:"Attending 5x/week.", action:"Float OnePass."}
+    },
+    "7am":{
+      hp:{name:"Sarah Mitchell", note:"Multiple visits + engaged.", action:"Schedule intro."},
+      rr:{name:"David Lee", note:"Attendance drop.", action:"Reconnect post-class."},
+      ao:{name:"Brian Carter", note:"Consistent performer.", action:"Upgrade discussion."}
+    },
+    "8am":{
+      hp:{name:"Emily Watson", note:"Referred by member.", action:"Welcome + intro."},
+      rr:{name:"Chris Nolan", note:"Lower engagement.", action:"Personal outreach."},
+      ao:{name:"Lindsay Park", note:"Recovered + consistent.", action:"Recovery program."}
+    },
+    "5pm":{
+      hp:{name:"Kevin Stewart", note:"High intent signal.", action:"Book intro today."},
+      rr:{name:"Jessica Green", note:"Low attendance trend.", action:"Check-in + offer."},
+      ao:{name:"Daniel Nguyen", note:"Great progress.", action:"Upgrade path."}
+    }
+  },
+  top5:[
+    {rank:"1", prospect:"Jake Thompson", score:"92", reason:"5 visits in 10 days", action:"Book intro today"},
+    {rank:"2", prospect:"Sarah Mitchell", score:"88", reason:"Engaged + high intent", action:"Schedule intro"},
+    {rank:"3", prospect:"Emily Watson", score:"85", reason:"Referred + strong fit", action:"Welcome + intro"},
+    {rank:"4", prospect:"Kevin Stewart", score:"80", reason:"Pricing page views", action:"Call + book intro"},
+    {rank:"5", prospect:"Mark Delgado", score:"76", reason:"Trial complete", action:"Follow up today"}
+  ],
+  retentionTable:[
+    {name:"Megan Collins", risk:"HIGH", note:"Missed 2 weeks", action:"Personal call today"},
+    {name:"David Lee", risk:"MEDIUM", note:"Down to 1x/week", action:"Post-class check-in"},
+    {name:"Jessica Green", risk:"MEDIUM", note:"Low attendance trend", action:"Offer + re-engage"},
+    {name:"Chris Nolan", risk:"LOW", note:"Improving trend", action:"Encourage streak"}
+  ],
+  ascensionTable:[
+    {member:"Alex Rivera", signal:"Attending 5x/week", step:"OnePass Conversion", owner:"Joey"},
+    {member:"Brian Carter", signal:"Consistent results", step:"Recurring Membership Upgrade", owner:"Coach"},
+    {member:"Lindsay Park", signal:"Recovered + engaged", step:"Recovery Program Adoption", owner:"Manager"},
+    {member:"Daniel Nguyen", signal:"Strong progress", step:"Testimonial / Referral Opportunity", owner:"Joey"}
+  ],
+  team:[
+    {role:"Joey", tasks:"Drive top 5 conversion actions, Intro booking + follow ups, Ascension conversations", deadline:"By 12:00 PM"},
+    {role:"Manager", tasks:"Retention outreach (at-risk), Member check-ins, Recovery session follow up", deadline:"By 2:00 PM"},
+    {role:"Coach", tasks:"Deliver exceptional sessions, Spot engagement opportunities, Collect wins + testimonials", deadline:"All Day"},
+    {role:"Operations", tasks:"Capacity monitoring, Admin issue resolution, Reports + dashboard updates", deadline:"By 11:00 AM"}
+  ]
+};
+
+const AGENDA = ["Scoreboard","Member Interactions","Sales Pipeline","Retention + Ascension","Capacity","Team Actions","Blockers"];
+const STORAGE_KEY = "iht-daily-command-brief-state";
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT_STATE));
+}
+let state = loadState();
+function save(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function esc(s){ return (s===undefined||s===null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+
+/* ---------- Dashboard render ---------- */
+function renderDashboard(){
+  const s = state;
+  const kpiOrder = [
+    ["revenuePace","REVENUE PACE"], ["leads","NEW LEADS"], ["intros","INTROS BOOKED"], ["introConv","INTRO CONVERSION %"],
+    ["active","ACTIVE MEMBERS"], ["attendance","ATTENDANCE TODAY"], ["capacity","CAPACITY UTILIZATION"], ["churn","CHURN RISK"]
+  ];
+  const kpiHtml = kpiOrder.map(([key,label])=>{
+    const k = s.kpis[key];
+    return `<div class="kpi"><div class="label">${label}</div><div class="value">${esc(k.v)}</div><div class="trend ${k.c}">${esc(k.t)}</div></div>`;
+  }).join("");
+
+  const sessionLabels = {"6am":"6AM","7am":"7AM","8am":"8AM","5pm":"5PM"};
+  const tierMeta = { hp:{cls:"hp",tag:"🔴 HIGH PRIORITY"}, rr:{cls:"rr",tag:"🟡 RETENTION RISK"}, ao:{cls:"ao",tag:"🟢 ASCENSION OPP"} };
+  const sessionColsHtml = Object.keys(sessionLabels).map(key=>{
+    const intel = s.sessionIntel[key];
+    const tiers = ["hp","rr","ao"].map(tk=>{
+      const m = tierMeta[tk], row = intel[tk];
+      return `<div class="tier ${m.cls}"><span class="tag">${m.tag}</span><span class="name">${esc(row.name)}</span><span class="note">${esc(row.note)}</span><span class="action">Action: ${esc(row.action)}</span></div>`;
+    }).join("");
+    return `<div class="session-col"><h4>${sessionLabels[key]} (Booked: ${esc(s.sessionBooked[key])})</h4>${tiers}</div>`;
+  }).join("");
+
+  const top5Html = s.top5.map(r=>`<tr><td>${esc(r.rank)}</td><td class="strong">${esc(r.prospect)}</td><td>${esc(r.score)}</td><td>${esc(r.reason)}</td><td>${esc(r.action)}</td></tr>`).join("");
+
+  const capHtml = s.capacity.map(c=>{
+    const statusClass = "status-"+c.status.toLowerCase();
+    return `<div class="cap-cell"><div class="pct">${esc(c.pct)}</div><div class="ratio">${esc(c.ratio)}</div><div class="status ${statusClass}">${esc(c.status)}</div></div>`;
+  }).join("");
+
+  const retentionRows = s.retentionTable.map(r=>{
+    const riskColor = r.risk==="HIGH"?"var(--red)":r.risk==="MEDIUM"?"var(--yellow)":"var(--green)";
+    return `<tr><td class="strong">${esc(r.name)}</td><td style="color:${riskColor};font-weight:700">${esc(r.risk)}</td><td>${esc(r.note)}</td><td>${esc(r.action)}</td></tr>`;
+  }).join("");
+
+  const ascensionRows = s.ascensionTable.map(r=>`<tr><td class="strong">${esc(r.member)}</td><td>${esc(r.signal)}</td><td>${esc(r.step)}</td><td>${esc(r.owner)}</td></tr>`).join("");
+
+  const teamRows = s.team.map(r=>`<tr><td class="strong">${esc(r.role)}</td><td>${esc(r.tasks)}</td><td>${esc(r.deadline)}</td></tr>`).join("");
+
+  const blockerHtml = s.blockers.map(b=>`<li>${esc(b)}</li>`).join("");
+  const agendaHtml = AGENDA.map(a=>`<li>${esc(a)}</li>`).join("");
+
+  document.getElementById("dashboard").innerHTML = `
+    <div class="brief-header">
+      <div class="brief-title">IHT FACTOR — DAILY COMMAND BRIEF</div>
+      <div class="brief-meta">
+        <div>Date: <b>${esc(s.meta.date)}</b></div>
+        <div>Prepared: <b>${esc(s.meta.prepared)}</b></div>
+        <div>Standup: <b>${esc(s.meta.duration)}</b></div>
+        <div>Goal: <b>${esc(s.meta.goal)}</b></div>
+      </div>
+    </div>
+
+    <div class="kpi-grid">${kpiHtml}</div>
+
+    <div class="middle-grid">
+      <div class="card">
+        <h3>Today's Command Center</h3>
+        <ul class="cc-list">
+          <li>Sessions Today <b>${esc(s.command.sessionsToday)}</b></li>
+          <li>Total Booked <b>${esc(s.command.totalBooked)}</b></li>
+          <li>Open Spots <b>${esc(s.command.openSpots)}</b></li>
+          <li>First Visits <b>${esc(s.command.firstVisits)}</b></li>
+          <li>Intro Clients <b>${esc(s.command.introClients)}</b></li>
+          <li>At-Risk Members Attending <b>${esc(s.command.atRisk)}</b></li>
+          <li>Conversion Opps Attending <b>${esc(s.command.convOpps)}</b></li>
+          <li>Milestones Today <b>${esc(s.command.milestones)}</b></li>
+          <li class="danger">Admin Issues <b>${esc(s.command.adminIssues)}</b></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Attendee Intelligence by Session</h3>
+        <div class="session-cols">${sessionColsHtml}</div>
+      </div>
+
+      <div class="card">
+        <h3>Top 5 Conversion Actions Today</h3>
+        <table class="brief-table">
+          <tr><th>#</th><th>Prospect</th><th>Score</th><th>Signal</th><th>Next Action</th></tr>
+          ${top5Html}
+        </table>
+      </div>
+    </div>
+
+    <div class="bottom-grid">
+      <div class="card">
+        <h3>Retention Watch</h3>
+        <div class="stat-row">
+          <span><span class="dot" style="background:var(--red)"></span>Immediate <b>${esc(s.retentionHeader.immediate)}</b></span>
+          <span><span class="dot" style="background:var(--yellow)"></span>Decline <b>${esc(s.retentionHeader.decline)}</b></span>
+          <span><span class="dot" style="background:var(--green)"></span>Recovered <b>${esc(s.retentionHeader.recovered)}</b></span>
+        </div>
+        <table class="brief-table">
+          <tr><th>Member</th><th>Risk</th><th>Note</th><th>Action</th></tr>
+          ${retentionRows}
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Capacity Opportunities</h3>
+        <div class="capacity-grid">${capHtml}</div>
+        <div class="callout"><b>💡 Activation:</b> ${esc(s.activationTarget)}</div>
+      </div>
+
+      <div class="card">
+        <h3>Ascension Opportunities</h3>
+        <table class="brief-table">
+          <tr><th>Member</th><th>Signal</th><th>Next Step</th><th>Owner</th></tr>
+          ${ascensionRows}
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Team Execution / Ownership</h3>
+        <table class="brief-table">
+          <tr><th>Team Member</th><th>Priority Tasks Today</th><th>Deadline</th></tr>
+          ${teamRows}
+        </table>
+      </div>
+
+      <div class="card">
+        <h3>Engagement &amp; Milestones</h3>
+        <ul class="list-plain">
+          <li>🎂 Birthdays / Milestones <b>${esc(s.engagement.birthdays)}</b></li>
+          <li>📋 Scan Reviews Due <b>${esc(s.engagement.scanReviews)}</b></li>
+          <li>📉 Below 4x/Week Target <b>${esc(s.engagement.below4x)}</b></li>
+          <li>⏱️ Unredeemed Recovery Sessions <b>${esc(s.engagement.unredeemed)}</b></li>
+          <li>👥 Referral Ask Opportunities <b>${esc(s.engagement.referralAsk)}</b></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Blockers &amp; Decisions Needed</h3>
+        <ul class="blocker-list">${blockerHtml}</ul>
+        <h3 style="margin-top:14px">Standup Agenda (15 Min)</h3>
+        <ol class="agenda">${agendaHtml}</ol>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- Data entry render ---------- */
+function inputField(labelText, value, path){
+  return `<div class="field"><label>${esc(labelText)}</label><input type="text" data-path="${path}" value="${esc(value)}"></div>`;
+}
+function textareaField(labelText, value, path){
+  return `<div class="field"><label>${esc(labelText)}</label><textarea rows="2" data-path="${path}">${esc(value)}</textarea></div>`;
+}
+
+function renderEntry(){
+  const s = state;
+  let html = "";
+
+  html += `<div class="entry-section"><h2>Header Info</h2><div class="field-grid">
+    ${inputField("Date", s.meta.date, "meta.date")}
+    ${inputField("Time Prepared", s.meta.prepared, "meta.prepared")}
+    ${inputField("Standup Duration", s.meta.duration, "meta.duration")}
+    ${inputField("Primary Goal", s.meta.goal, "meta.goal")}
+  </div></div>`;
+
+  const kpiLabels = {
+    revenuePace:"Revenue Pace", leads:"New Leads", intros:"Intros Booked", introConv:"Intro Conversion %",
+    active:"Active Members", attendance:"Attendance Today", capacity:"Capacity Utilization", churn:"Churn Risk"
+  };
+  html += `<div class="entry-section"><h2>Top KPIs — Values &amp; Trends</h2><div class="field-grid">`;
+  for(const key in kpiLabels){
+    html += inputField(kpiLabels[key], s.kpis[key].v, `kpis.${key}.v`);
+    html += inputField(kpiLabels[key]+" Trend", s.kpis[key].t, `kpis.${key}.t`);
+  }
+  html += `</div></div>`;
+
+  html += `<div class="entry-section"><h2>Today's Command Center</h2><div class="field-grid">
+    ${inputField("Sessions Today", s.command.sessionsToday, "command.sessionsToday")}
+    ${inputField("Total Booked", s.command.totalBooked, "command.totalBooked")}
+    ${inputField("Open Spots", s.command.openSpots, "command.openSpots")}
+    ${inputField("First Visits", s.command.firstVisits, "command.firstVisits")}
+    ${inputField("Intro Clients", s.command.introClients, "command.introClients")}
+    ${inputField("At-Risk Members Attending", s.command.atRisk, "command.atRisk")}
+    ${inputField("Conversion Opps Attending", s.command.convOpps, "command.convOpps")}
+    ${inputField("Milestones Today", s.command.milestones, "command.milestones")}
+    ${inputField("Admin Issues", s.command.adminIssues, "command.adminIssues")}
+  </div></div>`;
+
+  html += `<div class="entry-section"><h2>Session Intel — Booked</h2><div class="field-grid">
+    ${inputField("6AM Booked", s.sessionBooked["6am"], "sessionBooked.6am")}
+    ${inputField("7AM Booked", s.sessionBooked["7am"], "sessionBooked.7am")}
+    ${inputField("8AM Booked", s.sessionBooked["8am"], "sessionBooked.8am")}
+    ${inputField("5PM Booked", s.sessionBooked["5pm"], "sessionBooked.5pm")}
+  </div></div>`;
+
+  html += `<div class="entry-section"><h2>Retention Watch Metrics</h2><div class="field-grid">
+    ${inputField("Immediate Interventions", s.retentionHeader.immediate, "retentionHeader.immediate")}
+    ${inputField("Behavioral Decline", s.retentionHeader.decline, "retentionHeader.decline")}
+    ${inputField("Recovered Members", s.retentionHeader.recovered, "retentionHeader.recovered")}
+  </div></div>`;
+
+  html += `<div class="entry-section"><h2>Capacity Opportunities</h2>`;
+  s.capacity.forEach((c,i)=>{
+    html += `<div class="row-card"><div class="field-grid">
+      ${inputField("Session", c.label, `capacity.${i}.label`)}
+      ${inputField("Utilization %", c.pct, `capacity.${i}.pct`)}
+      ${inputField("Ratio", c.ratio, `capacity.${i}.ratio`)}
+      ${inputField("Status", c.status, `capacity.${i}.status`)}
+    </div></div>`;
+  });
+  html += `<div class="field-grid">${textareaField("Activation Target", s.activationTarget, "activationTarget")}</div></div>`;
+
+  html += `<div class="entry-section"><h2>Engagement &amp; Milestones</h2><div class="field-grid">
+    ${inputField("Birthdays / Milestones", s.engagement.birthdays, "engagement.birthdays")}
+    ${inputField("Scan Reviews Due", s.engagement.scanReviews, "engagement.scanReviews")}
+    ${inputField("Members Below 4x/Week Target", s.engagement.below4x, "engagement.below4x")}
+    ${inputField("Unredeemed Recovery Sessions", s.engagement.unredeemed, "engagement.unredeemed")}
+    ${inputField("Referral Ask Opportunities", s.engagement.referralAsk, "engagement.referralAsk")}
+  </div></div>`;
+
+  html += `<div class="entry-section"><h2>Blockers &amp; Decisions</h2>`;
+  s.blockers.forEach((b,i)=>{
+    html += `<div class="row-card"><button class="rm" data-remove="blockers.${i}">✕</button><div class="field-grid">
+      ${textareaField("Blocker "+(i+1), b, `blockers.${i}`)}
+    </div></div>`;
+  });
+  html += `<button class="add-btn" data-add="blockers">+ Add Blocker</button></div>`;
+
+  html += `<div class="entry-section"><h2>Attendee Intelligence by Session</h2>`;
+  const tierLabel = {hp:"🔴 High Priority", rr:"🟡 Retention Risk", ao:"🟢 Ascension Opp"};
+  html += `<div class="session-entry-grid">`;
+  ["6am","7am","8am","5pm"].forEach(key=>{
+    html += `<div class="row-card"><h4 style="color:var(--teal);font-size:.75rem;margin-bottom:6px">${key.toUpperCase()}</h4>`;
+    ["hp","rr","ao"].forEach(tk=>{
+      const row = s.sessionIntel[key][tk];
+      html += `<div style="margin-bottom:8px"><label style="font-size:.65rem;color:var(--grey)">${tierLabel[tk]}</label>
+        ${inputField("Name", row.name, `sessionIntel.${key}.${tk}.name`)}
+        ${inputField("Note", row.note, `sessionIntel.${key}.${tk}.note`)}
+        ${inputField("Action", row.action, `sessionIntel.${key}.${tk}.action`)}
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+
+  html += `<div class="entry-section"><h2>Top 5 Conversion Actions Today</h2>`;
+  s.top5.forEach((r,i)=>{
+    html += `<div class="row-card"><div class="field-grid">
+      ${inputField("Rank", r.rank, `top5.${i}.rank`)}
+      ${inputField("Prospect", r.prospect, `top5.${i}.prospect`)}
+      ${inputField("Score", r.score, `top5.${i}.score`)}
+      ${inputField("Reason / Signal", r.reason, `top5.${i}.reason`)}
+      ${inputField("Recommended Next Action", r.action, `top5.${i}.action`)}
+    </div></div>`;
+  });
+  html += `</div>`;
+
+  html += `<div class="entry-section"><h2>Retention Watch Table</h2>`;
+  s.retentionTable.forEach((r,i)=>{
+    html += `<div class="row-card"><button class="rm" data-remove="retentionTable.${i}">✕</button><div class="field-grid">
+      ${inputField("Member", r.name, `retentionTable.${i}.name`)}
+      ${inputField("Risk (HIGH/MEDIUM/LOW)", r.risk, `retentionTable.${i}.risk`)}
+      ${inputField("Note", r.note, `retentionTable.${i}.note`)}
+      ${inputField("Action", r.action, `retentionTable.${i}.action`)}
+    </div></div>`;
+  });
+  html += `<button class="add-btn" data-add="retentionTable">+ Add Member</button></div>`;
+
+  html += `<div class="entry-section"><h2>Ascension Opportunities Table</h2>`;
+  s.ascensionTable.forEach((r,i)=>{
+    html += `<div class="row-card"><button class="rm" data-remove="ascensionTable.${i}">✕</button><div class="field-grid">
+      ${inputField("Member", r.member, `ascensionTable.${i}.member`)}
+      ${inputField("Signal", r.signal, `ascensionTable.${i}.signal`)}
+      ${inputField("Recommended Upgrade / Next Step", r.step, `ascensionTable.${i}.step`)}
+      ${inputField("Owner", r.owner, `ascensionTable.${i}.owner`)}
+    </div></div>`;
+  });
+  html += `<button class="add-btn" data-add="ascensionTable">+ Add Member</button></div>`;
+
+  html += `<div class="entry-section"><h2>Team Execution / Ownership</h2>`;
+  s.team.forEach((r,i)=>{
+    html += `<div class="row-card"><div class="field-grid">
+      ${inputField("Team Member", r.role, `team.${i}.role`)}
+      ${textareaField("Priority Tasks Today", r.tasks, `team.${i}.tasks`)}
+      ${inputField("Deadline", r.deadline, `team.${i}.deadline`)}
+    </div></div>`;
+  });
+  html += `</div>`;
+
+  document.getElementById("entry").innerHTML = html;
+
+  document.querySelectorAll("#entry [data-path]").forEach(el=>{
+    el.addEventListener("input", onFieldInput);
+  });
+  document.querySelectorAll("#entry [data-remove]").forEach(el=>{
+    el.addEventListener("click", onRemoveRow);
+  });
+  document.querySelectorAll("#entry [data-add]").forEach(el=>{
+    el.addEventListener("click", onAddRow);
+  });
+}
+
+function getRef(path){
+  const parts = path.split(".");
+  let obj = state;
+  for(let i=0;i<parts.length-1;i++) obj = obj[parts[i]];
+  return { obj, key: parts[parts.length-1] };
+}
+
+function onFieldInput(e){
+  const path = e.target.getAttribute("data-path");
+  const { obj, key } = getRef(path);
+  obj[key] = e.target.value;
+  save();
+  renderDashboard();
+}
+
+function onRemoveRow(e){
+  const path = e.target.getAttribute("data-remove");
+  const parts = path.split(".");
+  const idx = parseInt(parts.pop(), 10);
+  let obj = state;
+  for(const p of parts) obj = obj[p];
+  obj.splice(idx, 1);
+  save();
+  renderDashboard();
+  renderEntry();
+}
+
+const ROW_TEMPLATES = {
+  blockers: () => "",
+  retentionTable: () => ({name:"", risk:"LOW", note:"", action:""}),
+  ascensionTable: () => ({member:"", signal:"", step:"", owner:""})
+};
+
+function onAddRow(e){
+  const key = e.target.getAttribute("data-add");
+  state[key].push(ROW_TEMPLATES[key]());
+  save();
+  renderDashboard();
+  renderEntry();
+}
+
+/* ---------- Tabs & top actions ---------- */
+document.querySelectorAll(".tab-btn").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    const tab = btn.getAttribute("data-tab");
+    document.getElementById("dashboard").classList.toggle("hidden", tab!=="dashboard");
+    document.getElementById("entry").classList.toggle("hidden", tab!=="entry");
+  });
+});
+
+document.getElementById("printBtn").addEventListener("click", ()=> window.print());
+document.getElementById("resetBtn").addEventListener("click", ()=>{
+  if(!confirm("Reset all data back to the sample brief? This clears anything you've entered.")) return;
+  state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  save();
+  renderDashboard();
+  renderEntry();
+});
+
+renderDashboard();
+renderEntry();
+</script>
+</body>
+</html>
